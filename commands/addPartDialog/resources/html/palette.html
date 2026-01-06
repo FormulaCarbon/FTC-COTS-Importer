@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Bootstrap demo</title>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+            integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+    </head>
+
+    <body class="p-0">
+        <div class="btn-group-vertical w-100" role="group" aria-label="Vertical button group" id="results">
+            Please click the search button again to populate results
+        </div>
+    </body>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+        crossorigin="anonymous">
+    </script>
+
+    <script>
+
+        //alert("PALETTE HTML LOADED");
+        window.onload = function () {sendInfoToFusion('paletteReady', '')}
+
+        try {
+
+            const container = document.getElementById("results");
+
+            container.addEventListener('click', function(event) {
+                if (event.target && event.target.nodeName === 'BUTTON') {
+                    const buttonHtml = event.target.textContent.trim();
+                    //alert(buttonHtml)
+                    sendInfoToFusion('itemSelected', buttonHtml)
+                }
+            })
+
+        } catch (e) {
+            console.log(e.message);
+        }
+
+
+        function sendInfoToFusion(action, content) {
+            var args = {
+                selection: content,
+            };
+            //alert(action)
+            if (window.adsk && adsk.fusionSendData) {
+                adsk.fusionSendData(action, JSON.stringify(args));
+                //alert('sent')
+            } else {
+                setTimeout(() => sendInfoToFusion(action, content), 50)
+            }
+        }
+
+        function addResult(text, imageLink) {
+            var btnGroup = document.getElementById("results");
+            var btn = document.createElement("button");
+            var img = document.createElement("img")
+            btn.setAttribute("type", "button");
+            btn.setAttribute("class", "btn btn-outline-dark rounded-0 text-nowrap text-start p-0");
+            btn.setAttribute("style", "height: 50px;")
+            img.setAttribute("class", "center-block h-100 me-2")
+            img.setAttribute("src", imageLink)
+            btn.appendChild(img)
+            btn.appendChild(document.createTextNode(text));
+            btnGroup.appendChild(btn);
+        }
+
+        window.fusionJavaScriptHandler = {
+            handle: function (action, data) {
+                try {
+                    if (action == "send") {
+                        // Update a paragraph with the data passed in.
+                        document.getElementById("p1").innerHTML = data;
+                    } else if (action == "debugger") {
+                        debugger;
+                    } else if (action == "searchResults") {
+                        const results = JSON.parse(data);
+                        const keys = Object.keys(results);
+                        //console.log(keys);
+                        var btnGroup = document.getElementById("results");
+                        btnGroup.innerHTML = "";
+                        for (const key of keys) {
+                            addResult(key, results[key].image_link);
+                        }
+                    } else {
+                        return "Unexpected command type: " + action;
+                    }
+                } catch (e) {
+                    console.log(e);
+                    console.log(
+                        "exception caught with command: " +
+                        action +
+                        ", data: " +
+                        data
+                    );
+                }
+                return "OK";
+            },
+        };
+    </script>
+
+</html>
